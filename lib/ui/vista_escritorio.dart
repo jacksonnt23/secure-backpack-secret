@@ -39,7 +39,7 @@ class VistaEscritorio extends StatelessWidget {
                       flex: 5,
                       child: Tarjeta(
                         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
-                        bordeColor: datos.color.withOpacity(0.45),
+                        bordeColor: datos.color.withValues(alpha: 0.45),
                         resplandor: datos.conectado ? 1 : 0.35,
                         child: Column(
                           children: [
@@ -144,7 +144,7 @@ class VistaEscritorio extends StatelessWidget {
                                     Icon(
                                       Icons.info_outline,
                                       size: 16,
-                                      color: Paleta.textoTenue.withOpacity(0.8),
+                                      color: Paleta.textoTenue.withValues(alpha: 0.8),
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
@@ -206,7 +206,7 @@ class _Encabezado extends StatelessWidget {
       children: [
         // Icono de mochila identificando la marca (no se puede poner una
         // imagen PNG aqui: se genera el icono base como fallback).
-        Icon(Icons.backpack, color: Paleta.cian, size: 30),
+        const Icon(Icons.backpack, color: Paleta.cian, size: 30),
         const SizedBox(width: 10),
         const MarcaApp(tamano: 1.15),
         const Spacer(),

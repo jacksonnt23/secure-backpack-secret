@@ -208,7 +208,7 @@ class ServicioBackpack extends ChangeNotifier {
       // startScan() no espera el timeout completo, solo confirma que arrancó.
       // Esperamos hasta encontrar el dispositivo o hasta agotar el tiempo.
       const intervalo = Duration(milliseconds: 200);
-      final limite = kIsWeb ? const Duration(seconds: 2) : const Duration(seconds: 8);
+      const limite = kIsWeb ? Duration(seconds: 2) : Duration(seconds: 8);
       var transcurrido = Duration.zero;
 
       while (encontrados.isEmpty && transcurrido < limite) {

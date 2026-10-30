@@ -152,7 +152,7 @@ class _AnilloEstadoState extends State<AnilloEstado>
                 Icon(
                   widget.icono,
                   size: widget.tamano * 0.095,
-                  color: widget.color.withOpacity(0.9),
+                  color: widget.color.withValues(alpha: 0.9),
                 ),
               ],
             ),
@@ -197,7 +197,7 @@ class _PintorAnillo extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = grosor
       ..strokeCap = StrokeCap.round
-      ..color = color.withOpacity(0.45 * brillo)
+      ..color = color.withValues(alpha: 0.45 * brillo)
       ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, grosor * 0.9);
     canvas.drawArc(rect, inicio, barrido, false, resplandor);
 
@@ -210,7 +210,7 @@ class _PintorAnillo extends CustomPainter {
         endAngle: 2 * math.pi,
         transform: const GradientRotation(-math.pi / 2),
         colors: [
-          color.withOpacity(0.55),
+          color.withValues(alpha: 0.55),
           color,
           Color.lerp(color, Colors.white, 0.35)!,
         ],
@@ -227,7 +227,7 @@ class _PintorAnillo extends CustomPainter {
     canvas.drawCircle(
       punta,
       grosor * 0.28,
-      Paint()..color = Colors.white.withOpacity(0.9 * brillo),
+      Paint()..color = Colors.white.withValues(alpha: 0.9 * brillo),
     );
   }
 

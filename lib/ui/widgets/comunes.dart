@@ -36,7 +36,7 @@ class Tarjeta extends StatelessWidget {
         boxShadow: resplandor > 0
             ? [
                 BoxShadow(
-                  color: borde.withOpacity(0.22 * resplandor),
+                  color: borde.withValues(alpha: 0.22 * resplandor),
                   blurRadius: 34 * resplandor,
                   spreadRadius: -6,
                 ),
@@ -170,13 +170,13 @@ class BotonAccion extends StatelessWidget {
               : null,
           color: primario && habilitado ? null : Paleta.superficieAlta,
           border: Border.all(
-            color: primario && habilitado ? Colors.transparent : activo.withOpacity(0.55),
+            color: primario && habilitado ? Colors.transparent : activo.withValues(alpha: 0.55),
             width: 1.2,
           ),
           boxShadow: habilitado
               ? [
                   BoxShadow(
-                    color: activo.withOpacity(primario ? 0.4 : 0.18),
+                    color: activo.withValues(alpha: primario ? 0.4 : 0.18),
                     blurRadius: 24,
                     spreadRadius: -6,
                   ),
@@ -245,7 +245,7 @@ class PildoraConexion extends StatelessWidget {
       decoration: BoxDecoration(
         color: Paleta.superficie,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withOpacity(0.45)),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -295,7 +295,7 @@ class MarcaApp extends StatelessWidget {
               end: Alignment.bottomRight,
             ),
             boxShadow: [
-              BoxShadow(color: Paleta.cian.withOpacity(0.35), blurRadius: 18, spreadRadius: -4),
+              BoxShadow(color: Paleta.cian.withValues(alpha: 0.35), blurRadius: 18, spreadRadius: -4),
             ],
           ),
           child: Icon(

@@ -74,7 +74,7 @@ class _HistorialVacio extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Row(
           children: [
-            Icon(Icons.timeline, size: 20, color: Paleta.textoTenue.withOpacity(0.7)),
+            Icon(Icons.timeline, size: 20, color: Paleta.textoTenue.withValues(alpha: 0.7)),
             const SizedBox(width: 10),
             const Flexible(
               child: Text(
@@ -119,10 +119,10 @@ class _FilaEvento extends StatelessWidget {
         const SizedBox(width: 12),
         Text(
           evento.horaFormateada,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 13,
             color: Paleta.textoTenue,
-            fontFeatures: const [ui.FontFeature.tabularFigures()],
+            fontFeatures: [ui.FontFeature.tabularFigures()],
           ),
         ),
         const SizedBox(width: 14),
