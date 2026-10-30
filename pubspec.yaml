@@ -1,0 +1,31 @@
+name: secure_backpack
+description: Control del dispositivo Faniot/ESP32 Secure Backpack por BLE.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # IMPORTANTE: 2.x es la primera línea con implementación web endorsada
+  # (flutter_blue_plus_web). Con versiones 1.x el botón CONECTAR nunca
+  # va a funcionar en el navegador.
+  flutter_blue_plus: ^2.3.12
+
+  # Solo se usa en Android (ver servicio_backpack.dart).
+  permission_handler: ^11.3.1
+
+  # Notificaciones de ALARMA (v9). Se volvió a esta versión porque era la
+  # última que funcionaba bien; los botones abren la app (showsUserInterface).
+  flutter_local_notifications: ^17.2.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

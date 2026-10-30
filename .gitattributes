@@ -1,0 +1,10 @@
+# Normalizar finales de línea (evita ruido en diffs)
+* text=auto eol=lf
+
+# Binarios
+*.png binary
+*.jpg binary
+*.ico binary
+*.jar binary
+*.keystore binary
+*.jks binary
