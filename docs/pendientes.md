@@ -1,4 +1,4 @@
-# Roadmap — qué falta para que sea apta para todo público
+# Pendientes — qué falta para que sea apta para todo público
 
 Lista priorizada de lo que falta para que una persona sin conocimientos técnicos
 pueda instalar, usar y confiar en la app **sin errores**.

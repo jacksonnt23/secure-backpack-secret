@@ -3,18 +3,11 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-/// ---------------------------------------------------------------------------
-/// NOTIFICACIONES EN EL TELÉFONO (Android real) — versión v9.
+/// Aviso de alarma en el teléfono. Solo anda en un Android real: en web,
+/// escritorio, debug y tests queda inerte para no romper el arranque.
 ///
-/// La notificación de ALARMA avisa del movimiento brusco cuando la app está
-/// fuera del primer plano. Sus botones usan `showsUserInterface: true`, así que
-/// al tocarlos se abre la app para que el usuario controle la mochila desde la
-/// pantalla (Activar / Desactivar). NO se escribe BLE desde la notificación.
-///
-/// MISMO CONTRATO DE PLATAFORMA QUE EL RESTO DEL PROYECTO: solo Android real.
-/// En web / escritorio / debug / tests esta clase queda INERTE por guards,
-/// así `flutter analyze` y `flutter test` se mantienen en verde.
-/// ---------------------------------------------------------------------------
+/// Los botones de la notificación abren la app. El comando BLE se manda
+/// desde la pantalla, nunca desde acá.
 class Notificador {
   Notificador._();
 
@@ -23,16 +16,17 @@ class Notificador {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
-  /// ID fijo: una sola notificación de alarma (se reemplaza, no se acumula).
+  /// Un solo id: la alarma nueva reemplaza a la anterior en vez de sumarse.
   static const int _idAlarma = 0;
 
+  /// True solo en un Android de verdad.
   bool get _esAndroidReal =>
       !kIsWeb &&
       !kDebugMode &&
       defaultTargetPlatform == TargetPlatform.android &&
       !const bool.fromEnvironment('FLUTTER_TEST');
 
-  /// Inicializa el plugin de notificaciones. Se llama una vez en main().
+  /// Prepara el plugin. Se llama una vez al arrancar.
   Future<void> inicializar() async {
     if (!_esAndroidReal) return;
     const ajustes = InitializationSettings(
@@ -44,15 +38,15 @@ class Notificador {
         onDidReceiveNotificationResponse: _alTocarNotificacion,
       );
     } catch (_) {
-      // Sin implementación (tests, etc.): no romper el arranque.
+      // Si el plugin no está disponible (tests, por ejemplo), no rompemos
+      // el arranque por eso.
     }
   }
 
-  /// Los botones de la notificación abren la app (showsUserInterface), así que
-  /// acá no hay nada que hacer: la pantalla ya muestra los controles.
+  /// No hace falta nada: tocar el botón ya abre la app.
   void _alTocarNotificacion(NotificationResponse respuesta) {}
 
-  /// Pide POST_NOTIFICATIONS (Android 13+).
+  /// Pide permiso de notificaciones en Android 13 o superior.
   Future<void> pedirPermisoAndroid() async {
     if (!_esAndroidReal) return;
     try {
@@ -60,7 +54,7 @@ class Notificador {
     } catch (_) {}
   }
 
-  /// Quita la notificación de ALARMA. Se llama al volver al primer plano.
+  /// Saca la notificación de la barra. Se llama al volver a la app.
   Future<void> cancelarAlarma() async {
     if (!_esAndroidReal) return;
     try {
@@ -68,8 +62,8 @@ class Notificador {
     } catch (_) {}
   }
 
-  /// Muestra la notificación de ALARMA con sonido + vibración. Solo se llama
-  /// desde el servicio cuando la app NO está en primer plano.
+  /// Muestra la alarma con sonido y vibración. Solo se llama con la app en
+  /// segundo plano; si está abierta, la alarma se ve en la pantalla.
   Future<void> notificarAlarma({String? nombre}) async {
     if (!_esAndroidReal) return;
 
@@ -87,7 +81,7 @@ class Notificador {
         category: AndroidNotificationCategory.alarm,
         visibility: NotificationVisibility.public,
         actions: <AndroidNotificationAction>[
-          // showsUserInterface: true → al tocar, se abre la app.
+          // showsUserInterface abre la app al tocar el botón.
           AndroidNotificationAction(
             'activar',
             'Activar',

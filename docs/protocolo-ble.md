@@ -39,4 +39,4 @@ Se compara con `.trim()` porque el ESP32 puede mandar `\n`.
 - La app **no** cambia el estado local hasta que la escritura termina bien.
 - Timeouts actuales: escaneo 8 s, conexión 15 s, escritura 3 s.
 - Sin autenticación en el protocolo: cualquiera con acceso BLE y la MAC puede
-  armar/desarmar. Ver [ROADMAP](ROADMAP.md).
+  armar/desarmar. Ver [pendientes](pendientes.md).

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
-import 'pantalla_backpack.dart';
+import 'pantalla_principal.dart';
 import 'tema.dart';
-import 'widgets/anillo_estado.dart';
-import 'widgets/comunes.dart';
-import 'widgets/panel_historial.dart';
+import 'componentes/anillo_estado.dart';
+import 'componentes/boton_accion.dart';
+import 'componentes/chip_metrica.dart';
+import 'componentes/marca_app.dart';
+import 'componentes/panel_historial.dart';
+import 'componentes/pildora_conexion.dart';
+import 'componentes/tarjeta_actividad.dart';
 
 /// Diseño para teléfonos: una sola columna, controles grandes, scroll cómodo.
 class VistaMovil extends StatelessWidget {
@@ -16,12 +20,15 @@ class VistaMovil extends StatelessWidget {
   Widget build(BuildContext context) {
     final servicio = datos.servicio;
     final ancho = MediaQuery.sizeOf(context).width;
+
+    // El anillo se achica o agranda según el ancho del teléfono.
     final tamanoAnillo = (ancho - 72).clamp(200.0, 320.0);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       physics: const BouncingScrollPhysics(),
       children: [
+        // Encabezado: marca y botón para desconectar.
         Row(
           children: [
             const Expanded(child: MarcaApp()),
@@ -41,6 +48,7 @@ class VistaMovil extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
+        // Estado grande con el anillo.
         Center(
           child: AnilloEstado(
             progreso: datos.progreso,
@@ -55,6 +63,7 @@ class VistaMovil extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 26),
+        // Datos rápidos: tiempo conectado y alarmas.
         Center(
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -75,6 +84,7 @@ class VistaMovil extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
+        // Botón principal para conectar.
         BotonAccion(
           icono: Icons.bluetooth_searching,
           texto: datos.buscando ? 'Buscando...' : 'Conectar',
@@ -84,6 +94,7 @@ class VistaMovil extends StatelessWidget {
           onPressed: datos.alConectar,
         ),
         const SizedBox(height: 12),
+        // Activar y desactivar, uno al lado del otro.
         Row(
           children: [
             Expanded(
@@ -108,6 +119,7 @@ class VistaMovil extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 22),
+        // Última actividad y después la lista completa.
         TarjetaActividad(servicio: servicio),
         const SizedBox(height: 22),
         PanelHistorial(eventos: servicio.historial, altoMaximo: 320),

@@ -1,20 +1,15 @@
-// Genera TODOS los PNG del launcher y de las notificaciones DESDE CÓDIGO.
+// Genera los PNG del ícono de la app y de la notificación.
 //
-// Se ejecuta con `flutter test test/icono_generador_test.dart`.
-// Escribe directamente sobre android/app/src/main/res:
-//   - mipmap-*/ic_launcher.png            (ícono tradicional, fondo dark)
-//   - mipmap-*/ic_launcher_foreground.png  (foreground del ícono adaptativo)
-//   - drawable-*/ic_notification.png       (silueta blanca para notificaciones)
-//
-// El test en sí solo verifica que la rasterización del glifo devuelve bytes:
-// escribir los archivos es un efecto secundario deseado de la herramienta.
+// Se corre con `flutter test test/generar_iconos_test.dart` y escribe en
+// android/app/src/main/res. El test también revisa que los PNG no salgan
+// vacíos.
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// ── Paleta (idéntica a lib/ui/tema.dart) ──────────────────────────────────
+// ── Paleta (igual que lib/ui/tema.dart) ───────────────────────────────────
 const _cian = Color(0xFF29D3FF);
 const _colorCuerpo = Color(0xFF101B2B);
 const _colorTapa = Color(0xFF16263C);
@@ -208,8 +203,7 @@ Future<void> _guardar(ui.Image imagen, String ruta) async {
 }
 
 void main() {
-  testWidgets('genera íconos del launcher y notificación desde código',
-      (tester) async {
+  testWidgets('genera los íconos desde código', (tester) async {
     await tester.runAsync(() async {
       final res = Directory('android/app/src/main/res');
 

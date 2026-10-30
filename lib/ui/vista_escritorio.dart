@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 
-import 'pantalla_backpack.dart';
+import 'pantalla_principal.dart';
 import 'tema.dart';
-import 'widgets/anillo_estado.dart';
-import 'widgets/comunes.dart';
-import 'widgets/panel_historial.dart';
+import 'componentes/anillo_estado.dart';
+import 'componentes/boton_accion.dart';
+import 'componentes/chip_metrica.dart';
+import 'componentes/marca_app.dart';
+import 'componentes/panel_historial.dart';
+import 'componentes/pildora_conexion.dart';
+import 'componentes/tarjeta.dart';
+import 'componentes/tarjeta_actividad.dart';
 
 /// Dashboard de escritorio: encabezado fijo arriba y dos columnas abajo.
 /// No es la vista móvil estirada: cambia la distribución, los tamaños y
@@ -34,7 +39,7 @@ class VistaEscritorio extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Columna izquierda: estado + métricas
+                    // Columna izquierda: estado y métricas.
                     Expanded(
                       flex: 5,
                       child: Tarjeta(
@@ -85,7 +90,7 @@ class VistaEscritorio extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 24),
-                    // Columna derecha: controles + historial
+                    // Columna derecha: controles, actividad e historial.
                     Expanded(
                       flex: 6,
                       child: Column(
@@ -183,6 +188,7 @@ class VistaEscritorio extends StatelessWidget {
     );
   }
 
+  /// Texto de ayuda que cambia según el estado.
   String _ayuda(DatosPantalla datos) {
     if (!datos.conectado) {
       return 'Presioná Conectar para buscar y elegir Secure Backpack.';
@@ -194,6 +200,7 @@ class VistaEscritorio extends StatelessWidget {
   }
 }
 
+/// Barra de arriba: marca, estado de conexión y botón para desconectar.
 class _Encabezado extends StatelessWidget {
   final DatosPantalla datos;
   const _Encabezado({required this.datos});
@@ -204,8 +211,7 @@ class _Encabezado extends StatelessWidget {
 
     return Row(
       children: [
-        // Icono de mochila identificando la marca (no se puede poner una
-        // imagen PNG aqui: se genera el icono base como fallback).
+        // Ícono de mochila que acompaña la marca.
         const Icon(Icons.backpack, color: Paleta.cian, size: 30),
         const SizedBox(width: 10),
         const MarcaApp(tamano: 1.15),

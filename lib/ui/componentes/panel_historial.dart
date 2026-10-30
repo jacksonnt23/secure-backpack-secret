@@ -2,14 +2,14 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import '../../modelo/evento_log.dart';
+import '../../modelos/evento_historial.dart';
 import '../tema.dart';
-import 'comunes.dart';
+import 'tarjeta.dart';
 
 /// Historial de eventos. [expandido] = ocupa todo el alto disponible
 /// (escritorio); si no, se limita a [altoMaximo] (móvil).
 class PanelHistorial extends StatelessWidget {
-  final List<EventoLog> eventos;
+  final List<EventoHistorial> eventos;
   final bool expandido;
   final double altoMaximo;
 
@@ -63,6 +63,7 @@ class PanelHistorial extends StatelessWidget {
   }
 }
 
+/// Lo que se ve cuando todavía no hay eventos.
 class _HistorialVacio extends StatelessWidget {
   const _HistorialVacio();
 
@@ -89,12 +90,14 @@ class _HistorialVacio extends StatelessWidget {
   }
 }
 
+/// Una línea del historial: punto de color, hora y mensaje.
 class _FilaEvento extends StatelessWidget {
-  final EventoLog evento;
+  final EventoHistorial evento;
   const _FilaEvento({required this.evento});
 
   @override
   Widget build(BuildContext context) {
+    // Rojo para alarmas, ámbar para errores y blanco para el resto.
     final color = evento.esAlarma
         ? Paleta.rojo
         : evento.esError

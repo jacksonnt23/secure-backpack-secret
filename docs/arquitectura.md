@@ -3,15 +3,15 @@
 ## Capas
 
 ```
-UI (lib/ui)  ──escucha──▶  ServicioBackpack (ChangeNotifier)  ──▶  flutter_blue_plus
+UI (lib/ui)  ──escucha──▶  ServicioMochila (ChangeNotifier)  ──▶  flutter_blue_plus
      │                              │
      └──acciones────────────────────┘
                                     └──▶  Notificador (solo Android)
 ```
 
-- **`ServicioBackpack`** es un singleton (`ServicioBackpack.instancia`) que
+- **`ServicioMochila`** es un singleton (`ServicioMochila.instancia`) que
   concentra estado + BLE. La UI nunca habla con el plugin directamente.
-- **`PantallaBackpack`** escucha al servicio con `AnimatedBuilder`, arma un
+- **`PantallaPrincipal`** escucha al servicio con `AnimatedBuilder`, arma un
   objeto `DatosPantalla` y elige layout según el ancho (900 px).
 - **`VistaMovil` / `VistaEscritorio`** solo dibujan: no tienen lógica BLE.
 - **`Notificador`** muestra la notificación de alarma. Queda inerte en web,

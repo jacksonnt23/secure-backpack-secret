@@ -22,4 +22,4 @@ El firmware debe exponer:
 - Recibe `ARMAR` / `DESARMAR` (ASCII)
 - Envía `ALARMA` cuando detecta movimiento brusco
 
-Ver [../docs/PROTOCOLO-BLE.md](../docs/PROTOCOLO-BLE.md).
+Ver [../docs/protocolo-ble.md](../docs/protocolo-ble.md).

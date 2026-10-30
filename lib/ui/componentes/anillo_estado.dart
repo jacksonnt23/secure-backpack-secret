@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../tema.dart';
 
-/// Anillo grande con el estado del sistema. Es el elemento protagonista:
-/// todo lo demás alrededor es más tranquilo.
+/// Anillo grande con el estado. Es lo primero que mira el usuario.
 class AnilloEstado extends StatefulWidget {
   final double progreso; // 0..1
   final Color color;
@@ -35,6 +34,7 @@ class AnilloEstado extends StatefulWidget {
   State<AnilloEstado> createState() => _AnilloEstadoState();
 }
 
+/// Mueve el anillo cuando está buscando o cuando hay una alarma.
 class _AnilloEstadoState extends State<AnilloEstado>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl = AnimationController(
@@ -54,6 +54,7 @@ class _AnilloEstadoState extends State<AnilloEstado>
     _actualizarAnimacion();
   }
 
+  /// Arranca o frena la animación según lo que pida el estado.
   void _actualizarAnimacion() {
     final debeAnimar = widget.girando || widget.latiendo;
     if (debeAnimar && !_ctrl.isAnimating) {
@@ -163,6 +164,7 @@ class _AnilloEstadoState extends State<AnilloEstado>
   }
 }
 
+/// Dibuja la pista gris, el arco de progreso y el punto de la punta.
 class _PintorAnillo extends CustomPainter {
   final double progreso;
   final Color color;
@@ -176,6 +178,7 @@ class _PintorAnillo extends CustomPainter {
     required this.brillo,
   });
 
+  /// Dibuja el anillo completo.
   @override
   void paint(Canvas canvas, Size size) {
     final centro = size.center(Offset.zero);
@@ -231,6 +234,7 @@ class _PintorAnillo extends CustomPainter {
     );
   }
 
+  /// Solo repinta si cambió algo que se ve.
   @override
   bool shouldRepaint(covariant _PintorAnillo old) =>
       old.progreso != progreso ||

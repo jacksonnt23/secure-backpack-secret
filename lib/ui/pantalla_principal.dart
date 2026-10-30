@@ -4,15 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
 import '../servicios/notificador.dart';
-import '../servicios/servicio_backpack.dart';
+import '../servicios/servicio_mochila.dart';
 import 'tema.dart';
 import 'vista_escritorio.dart';
 import 'vista_movil.dart';
 
-/// Datos ya masticados que las dos vistas consumen. Así ningún layout repite
-/// reglas de negocio: solo dibuja.
+/// Todo lo que necesitan las dos vistas ya calculado, para que el layout solo
+/// dibuje y no repita reglas de negocio.
 class DatosPantalla {
-  final ServicioBackpack servicio;
+  final ServicioMochila servicio;
   final Color color;
   final double progreso;
   final IconData icono;
@@ -38,23 +38,24 @@ class DatosPantalla {
     required this.alDesconectar,
   });
 
+  /// Colores y textos que dependen del estado.
   bool get conectado => servicio.estado.hayConexion;
   bool get activado => servicio.estado == EstadoBackpack.activado;
   bool get buscando => servicio.buscando;
 }
 
-class PantallaBackpack extends StatefulWidget {
-  const PantallaBackpack({super.key});
+/// Pantalla principal: escucha el servicio, arma los datos y elige el layout.
+class PantallaPrincipal extends StatefulWidget {
+  const PantallaPrincipal({super.key});
 
   @override
-  State<PantallaBackpack> createState() => _PantallaBackpackState();
+  State<PantallaPrincipal> createState() => _PantallaPrincipalState();
 }
 
-class _PantallaBackpackState extends State<PantallaBackpack>
+class _PantallaPrincipalState extends State<PantallaPrincipal>
     with WidgetsBindingObserver {
-  // Instancia única de la app: las acciones de la notificación la usan para
-  // reenviar ARMAR/DESARMAR en segundo plano (ver notificador.dart).
-  final ServicioBackpack servicio = ServicioBackpack.instancia;
+  // La misma instancia que usa toda la app.
+  final ServicioMochila servicio = ServicioMochila.instancia;
   Timer? _reloj;
 
   @override
@@ -65,13 +66,11 @@ class _PantallaBackpackState extends State<PantallaBackpack>
     _reloj = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && servicio.conectadoDesde != null) setState(() {});
     });
-    // NOTA: no hay conexión automática. El usuario inicia la conexión con el
-    // botón "Conectar" (ver conectar() en ServicioBackpack).
+    // No hay conexión automática: todo arranca con el botón Conectar.
   }
 
-  /// Sabe si la app está visible o en segundo plano. Con la app en primer
-  /// plano, la alarma se muestra en pantalla pero NO dispara la notificación
-  /// del teléfono (ver servicio_backpack.dart).
+  /// Sabe si la app está visible o en segundo plano. Con la app abierta, la
+  /// alarma se muestra en pantalla y no hace falta la notificación.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     servicio.appEnPrimerPlano = state == AppLifecycleState.resumed;
@@ -86,15 +85,12 @@ class _PantallaBackpackState extends State<PantallaBackpack>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _reloj?.cancel();
-    // NOTA: no se hace servicio.dispose() porque el servicio es un singleton
-    // compartido con el manejador de notificaciones; se vive todo el proceso.
+    // El servicio no se destruye: es compartido y vive todo el proceso.
     super.dispose();
   }
 
-  // ---------------------------------------------------------------------------
-  // Diálogo de selección de dispositivo (solo Android / escritorio nativo).
-  // En web el selector lo pone el navegador.
-  // ---------------------------------------------------------------------------
+  /// Diálogo para elegir entre los dispositivos encontrados (Android).
+  /// En web el selector lo pone el navegador.
   Future<BluetoothDevice?> _elegirDispositivo(List<ScanResult> resultados) {
     return showDialog<BluetoothDevice>(
       context: context,
@@ -131,6 +127,7 @@ class _PantallaBackpackState extends State<PantallaBackpack>
     );
   }
 
+  /// Tiempo desde que se conectó, en formato H:MM:SS o MM:SS.
   String _tiempoConectado() {
     final desde = servicio.conectadoDesde;
     if (desde == null) return '—';
@@ -141,6 +138,7 @@ class _PantallaBackpackState extends State<PantallaBackpack>
     return h > 0 ? '$h:$m:$s' : '$m:$s';
   }
 
+  /// Calcula color, ícono y textos según el estado actual.
   DatosPantalla _construirDatos() {
     final estado = servicio.estado;
     final alarma = servicio.alarmaActiva;
@@ -206,6 +204,7 @@ class _PantallaBackpackState extends State<PantallaBackpack>
     );
   }
 
+  /// Dibuja el fondo y elige vista móvil o escritorio según el ancho.
   @override
   Widget build(BuildContext context) {
     return Scaffold(

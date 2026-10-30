@@ -1,36 +1,33 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../modelo/evento_log.dart';
+import '../modelos/evento_historial.dart';
 import 'notificador.dart';
 
-/// ---------------------------------------------------------------------------
-/// Constantes del dispositivo. Son exactamente las que ya usabas en main.dart.
-/// ---------------------------------------------------------------------------
+/// Nombre con el que se anuncia la mochila y su MAC conocida.
 const String kNombreDispositivo = 'Secure Backpack';
 const String kMacConocida = 'A0:A3:B3:0D:B3:5E';
 
-/// UUID de la característica de control (la que ya tenías).
+/// Característica de control: por acá salen los comandos y llega la alarma.
 const String kUuidCaracteristica = '12345678-1234-1234-1234-123456789abd';
 
-/// UUID del servicio que contiene esa característica.
-/// En el navegador ESTO ES OBLIGATORIO: Web Bluetooth no te deja descubrir
-/// ningún servicio que no hayas declarado antes de abrir el selector.
-/// Si en tu sketch del ESP32 el servicio tiene otro UUID, cambiálo acá.
+/// Servicio que contiene esa característica. En web hay que declararlo antes
+/// de abrir el selector, si no el navegador no lo muestra.
 const String kUuidServicio = '12345678-1234-1234-1234-123456789abc';
 
-/// En web el navegador muestra su propio selector de dispositivos.
-/// Si lo ponés en true, el selector solo va a listar dispositivos cuyo nombre
-/// anunciado sea exactamente [kNombreDispositivo]. Lo dejo en false porque es
-/// más tolerante: el selector lista todo y vos elegís.
+/// Si se pone en true, el selector del navegador solo lista la mochila.
+/// Por defecto se listan todos y el usuario elige.
 const bool kFiltrarPorNombreEnWeb = false;
 
+/// Estado de la mochila tal como lo ve el usuario.
 enum EstadoBackpack { desconectado, conectado, activado, desactivado }
 
+/// Texto y atajos para mostrar cada estado.
 extension EstadoBackpackX on EstadoBackpack {
+  /// Palabra que se muestra en pantalla.
   String get etiqueta => switch (this) {
         EstadoBackpack.desconectado => 'Desconectado',
         EstadoBackpack.conectado => 'Conectado',
@@ -38,97 +35,103 @@ extension EstadoBackpackX on EstadoBackpack {
         EstadoBackpack.desactivado => 'Desactivado',
       };
 
+  /// True si hay algún tipo de conexión.
   bool get hayConexion => this != EstadoBackpack.desconectado;
 }
 
-/// ---------------------------------------------------------------------------
-/// Toda la lógica de conexión vive acá. La UI (móvil o escritorio) solo lee
-/// este objeto y llama a sus métodos: así no hay lógica duplicada entre layouts.
-/// ---------------------------------------------------------------------------
-class ServicioBackpack extends ChangeNotifier {
-  /// Instancia única compartida por toda la app: la UI y las acciones de la
-  /// notificación (que corren en segundo plano) tienen que hablar con el
-  /// MISMO objeto para no pisarse la conexión BLE.
-  static final ServicioBackpack instancia = ServicioBackpack._();
+/// Todo lo que pasa con la mochila: conexión, estado, historial y comandos.
+/// Las dos vistas leen este objeto y llaman a sus métodos, así no hay lógica
+/// repetida entre móvil y escritorio.
+class ServicioMochila extends ChangeNotifier {
+  /// Una sola instancia para toda la app: la pantalla y el resto de la app
+  /// tienen que usar el mismo objeto para no pisarse la conexión.
+  static final ServicioMochila instancia = ServicioMochila._();
 
+  /// Estado actual.
   EstadoBackpack estado = EstadoBackpack.desconectado;
 
-  final List<EventoLog> historial = [];
-  static const int maxEventos = 10; // igual que antes
+  /// Últimos eventos, del más nuevo al más viejo.
+  final List<EventoHistorial> historial = [];
 
+  /// Cuántos eventos se guardan.
+  static const int maxEventos = 10;
+
+  /// True mientras se buscan dispositivos.
   bool buscando = false;
+
+  /// True mientras se espera la respuesta de un comando.
   bool enviandoComando = false;
 
-  /// True cuando hay una ALARMA pendiente de atender. La UI la muestra pero NO
-  /// bloquea los controles: Activar/Desactivar siguen funcionando.
+  /// Hay una alarma sin atender. La pantalla la muestra, pero los botones
+  /// Activar y Desactivar siguen funcionando.
   bool alarmaActiva = false;
 
-  /// True cuando la app está visible en primer plano. Cuando está en segundo
-  /// plano, la alarma dispara la notificación del teléfono; en primer plano
-  /// solo se muestra dentro de la app (sin notificación).
+  /// True cuando la app está visible. Si está en segundo plano, la alarma
+  /// también sale como notificación del teléfono.
   bool appEnPrimerPlano = true;
 
+  /// Nombre del dispositivo conectado, o "—" si no hay ninguno.
   String nombreDispositivo = '—';
+
+  /// Momento en que se conectó, para mostrar el tiempo conectado.
   DateTime? conectadoDesde;
+
+  /// Cuántas alarmas llegaron desde que arrancó la app.
   int alarmas = 0;
+
+  /// Cuántos comandos se mandaron bien.
   int comandosEnviados = 0;
 
+  /// Característica por la que se escribe y se recibe la alarma.
   BluetoothCharacteristic? caracteristicaControl;
+
+  /// Dispositivo al que estamos conectados.
   BluetoothDevice? dispositivoConectado;
 
   StreamSubscription<List<ScanResult>>? _subEscaneo;
   StreamSubscription<BluetoothAdapterState>? _subAdaptador;
   StreamSubscription<BluetoothConnectionState>? _subConexion;
 
-  /// En web el escaneo lo hace el navegador con su propio diálogo,
-  /// así que la app no muestra su lista de dispositivos.
+  /// En web el escaneo lo hace el navegador con su propio diálogo, así que la
+  /// app no muestra una lista propia.
   bool get muestraListaPropia => !kIsWeb;
 
+  /// Nombre de la plataforma, solo para mostrar.
   String get plataforma => kIsWeb ? 'Navegador' : defaultTargetPlatform.name;
 
-  ServicioBackpack._() {
-    // En el entorno de pruebas (flutter test define FLUTTER_TEST en todas las
-    // plataformas, en web incluida) el plugin BLE no tiene implementación y
-    // tira el error de forma asíncrona. Con este guard ni siquiera
-    // lo inicializamos: cero ruido y cero crashes.
+  ServicioMochila._() {
+    // En tests el plugin BLE no existe. Ni lo tocamos para no llenar la
+    // consola de errores.
     if (!kIsWeb && !const bool.fromEnvironment('FLUTTER_TEST')) {
       try {
         _subAdaptador = FlutterBluePlus.adapterState.listen(
           (estadoBluetooth) => debugPrint('Bluetooth: $estadoBluetooth'),
           onError: (_) {
-            // Sin implementación BLE (p. ej. entorno de tests): no crashear.
+            // Si el plugin no responde, seguimos igual.
           },
         );
       } catch (_) {
-        // Sin implementación BLE (p. ej. entorno de tests): no crashear.
+        // Si el plugin no responde, seguimos igual.
       }
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Historial
-  // ---------------------------------------------------------------------------
+  /// Suma un evento arriba de la lista y recorta a los últimos 10.
   void _agregarEvento(String mensaje) {
-    historial.insert(0, EventoLog(mensaje, DateTime.now()));
+    historial.insert(0, EventoHistorial(mensaje, DateTime.now()));
     if (historial.length > maxEventos) {
       historial.removeRange(maxEventos, historial.length);
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Permisos: SOLO Android. En web y en escritorio permission_handler no tiene
-  // implementación y lanzaba una excepción que cortaba conectar() por completo.
-  // ---------------------------------------------------------------------------
+  /// Pide los permisos de Bluetooth. En web y escritorio no hace falta.
   Future<bool> _pedirPermisos() async {
     if (kIsWeb) return true;
     if (defaultTargetPlatform != TargetPlatform.android) return true;
 
-    // BLE en Android 12+: BLUETOOTH_SCAN + BLUETOOTH_CONNECT (runtime).
-    // En Android 11 o menor también se pide ubicación (ACCESS_FINE_LOCATION,
-    // declarada en el manifest con maxSdkVersion=30). La ubicación se pide
-    // como best-effort: solo es obligatoria para ESCANEAR en Android viejo;
-    // nunca bloquea el flujo, porque conectar a un dispositivo ya vinculado
-    // no la necesita.
+    // Android 12+ usa BLUETOOTH_SCAN y BLUETOOTH_CONNECT. En Android 11 o
+    // menor también se pide ubicación para poder escanear, pero si el usuario
+    // la niega igual se puede conectar a un equipo ya vinculado.
     final estados = await [
       Permission.bluetoothScan,
       Permission.bluetoothConnect,
@@ -140,12 +143,10 @@ class ServicioBackpack extends ChangeNotifier {
     return (scan?.isGranted ?? false) && (connect?.isGranted ?? false);
   }
 
-  // ---------------------------------------------------------------------------
-  // CONECTAR
-  //
-  // [elegirDispositivo] lo provee la UI: en Android abre el diálogo con la
-  // lista encontrada; en web nunca se llama porque el navegador ya eligió.
-  // ---------------------------------------------------------------------------
+  /// Busca la mochila, deja elegir al usuario y conecta.
+  ///
+  /// [elegirDispositivo] lo pone la pantalla: en Android abre el diálogo con
+  /// la lista encontrada; en web no se usa porque el navegador ya eligió.
   Future<void> conectar({
     required Future<BluetoothDevice?> Function(List<ScanResult>) elegirDispositivo,
   }) async {
@@ -201,7 +202,7 @@ class ServicioBackpack extends ChangeNotifier {
         // Filtro de nombre solo en web (opcional, ver constante arriba).
         withNames:
             kIsWeb && kFiltrarPorNombreEnWeb ? const [kNombreDispositivo] : const [],
-        // Clave para web: sin esto discoverServices() no ve tu servicio.
+        // Sin esto, en web no aparece el servicio de la mochila.
         webOptionalServices: [Guid(kUuidServicio)],
       );
 
@@ -242,11 +243,9 @@ class ServicioBackpack extends ChangeNotifier {
 
       buscando = false;
 
-      // El escaneo no devolvió nada, pero el FANIOT ya está en el Bluetooth
-      // del teléfono (vinculado). En Android conectamos directo a la MAC
-      // conocida: es la experiencia "reloj inteligente". El teléfono ya conoce
-      // el dispositivo y la app usa esa vinculación. Esto NO es una conexión
-      // automática: se ejecuta porque el usuario apretó "Conectar".
+      // Si el escaneo no encontró nada, puede ser que la mochila ya esté
+      // vinculada al teléfono. En Android probamos directo por su MAC.
+      // Igual hay que tocar Conectar: no es automático.
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
         _agregarEvento('Conectando a Secure Backpack (Bluetooth del teléfono)...');
         notifyListeners();
@@ -276,6 +275,7 @@ class ServicioBackpack extends ChangeNotifier {
         nombre == kNombreDispositivo.toLowerCase();
   }
 
+  /// Pasa los errores de Web Bluetooth a un texto que se entienda.
   String _mensajeDeError(Object e) {
     final texto = e.toString();
     if (kIsWeb && texto.contains('User cancelled')) {
@@ -287,9 +287,8 @@ class ServicioBackpack extends ChangeNotifier {
     return 'Error Bluetooth';
   }
 
-  // ---------------------------------------------------------------------------
-  // CONECTAR A UN DISPOSITIVO CONCRETO
-  // ---------------------------------------------------------------------------
+  /// Conecta a un dispositivo concreto, descubre el servicio y se suscribe
+  /// para recibir la alarma.
   Future<void> conectarADispositivo(BluetoothDevice dispositivo) async {
     final nombre = dispositivo.platformName.isNotEmpty
         ? dispositivo.platformName
@@ -375,6 +374,7 @@ class ServicioBackpack extends ChangeNotifier {
     }
   }
 
+  /// Vuelve todo a cero cuando se corta la conexión.
   void _resetearConexion(String mensaje) {
     estado = EstadoBackpack.desconectado;
     caracteristicaControl = null;
@@ -385,18 +385,16 @@ class ServicioBackpack extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---------------------------------------------------------------------------
-  // ACTIVAR / DESACTIVAR (en la interfaz).
-  //
-  // El firmware del ESP32 entiende internamente ARMAR / DESARMAR: la app envía
-  // esos comandos y acá solo se los traduce a Activado/Desactivado para el
-  // usuario. NO cambiar los comandos BLE.
-  // ---------------------------------------------------------------------------
+  /// El firmware del ESP32 espera ARMAR y DESARMAR. En pantalla se muestran
+  /// como Activado y Desactivado. No cambiar esos comandos sin tocar también
+  /// el firmware.
   bool get puedeActivar =>
       estado == EstadoBackpack.conectado || estado == EstadoBackpack.desactivado;
 
+  /// Solo se puede desactivar si la mochila está activada.
   bool get puedeDesactivar => estado == EstadoBackpack.activado;
 
+  /// Manda ARMAR y deja la mochila protegida.
   Future<void> activarSistema() async {
     if (!puedeActivar || caracteristicaControl == null || enviandoComando) return;
 
@@ -418,6 +416,7 @@ class ServicioBackpack extends ChangeNotifier {
     }
   }
 
+  /// Manda DESARMAR y deja la mochila sin protección.
   Future<void> desactivarSistema() async {
     if (!puedeDesactivar || caracteristicaControl == null || enviandoComando) return;
 
@@ -439,11 +438,7 @@ class ServicioBackpack extends ChangeNotifier {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // DESCONECTAR
-  // ---------------------------------------------------------------------------
-  /// NUEVO (te lo aviso: no existía en main.dart).
-  /// Corta la conexión a pedido. Está en el ícono del encabezado.
+  /// Corta la conexión a pedido del usuario. Está en el ícono del encabezado.
   Future<void> desconectar() async {
     final d = dispositivoConectado;
     if (d == null) return;
@@ -455,6 +450,7 @@ class ServicioBackpack extends ChangeNotifier {
     _resetearConexion('Mochila desconectada');
   }
 
+  /// Suelta las suscripciones al cerrar la app.
   @override
   void dispose() {
     _subEscaneo?.cancel();

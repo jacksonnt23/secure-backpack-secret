@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// Paleta. Arranca de la que ya tenías y la profundiza un poco para que el
-/// fondo, las superficies y los bordes se diferencien mejor en pantalla grande.
+/// Colores de la app. El fondo es casi negro y los acentos son cian, verde,
+/// ámbar y rojo según el estado.
 class Paleta {
   static const fondo = Color(0xFF060910);
-  static const fondoAlto = Color(0xFF0A1018); // degradé superior
+  static const fondoAlto = Color(0xFF0A1018); // parte de arriba del degradé
   static const superficie = Color(0xFF111823);
   static const superficieAlta = Color(0xFF18212F);
   static const borde = Color(0xFF243044);
@@ -20,7 +20,7 @@ class Paleta {
   static const textoTenue = Color(0xFF8A97A8);
 }
 
-/// Breakpoints. Debajo de [Breakpoints.escritorio] se usa el layout móvil.
+/// A partir de 900 px de ancho se usa el layout de escritorio.
 class Breakpoints {
   static const double escritorio = 900;
   static const double anchoMaximo = 1500;
@@ -28,6 +28,7 @@ class Breakpoints {
   static bool esEscritorio(double ancho) => ancho >= escritorio;
 }
 
+/// Tema oscuro base de Material 3.
 ThemeData construirTema() {
   final base = ThemeData(
     useMaterial3: true,
@@ -54,7 +55,7 @@ ThemeData construirTema() {
   );
 }
 
-/// Degradé de fondo con un halo cian arriba, como en la referencia.
+/// Fondo de toda la app: un halo cian arriba que se apaga hacia abajo.
 class FondoDegradado extends StatelessWidget {
   final Widget child;
   const FondoDegradado({super.key, required this.child});

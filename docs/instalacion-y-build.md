@@ -4,7 +4,7 @@
 
 - Flutter 3.x estable (proyecto con Dart `>=3.4.0 <4.0.0`).
 - Android SDK + un dispositivo Android con BLE (el emulador no sirve).
-- Para release: keystore propio (hoy firma con claves debug, ver roadmap).
+- Para release: keystore propio (hoy firma con claves debug, ver pendientes).
 
 ## Comandos
 
